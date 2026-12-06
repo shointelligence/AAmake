@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>点字アスキーアート (Braille AA) ジェネレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=M+PLUS+Rounded+1c:wght@700&family=Noto+Sans+JP:wght@700&family=Noto+Serif+JP:wght@700&family=Reggae+One&family=RocknRoll+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-main: #0f172a;
+    --bg-panel: #1e293b;
+    --bg-input: #0f172a;
+    --border-color: #334155;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --success: #10b981;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background-color: var(--bg-panel);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--accent);
+  }
+
+  header h1 span.badge {
+    font-size: 0.75rem;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    flex: 1;
+    max-width: 1600px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 960px) {
+    .container {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .controls-panel {
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+  }
+
+  @media (max-width: 960px) {
+    .controls-panel {
+      max-height: none;
+    }
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background-color: var(--bg-input);
+    padding: 0.25rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background-color: var(--accent);
+    color: #0f172a;
+  }
+
+  .section-title {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+  }
+
+  label {
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  label span.val {
+    color: var(--accent);
+    font-family: monospace;
+    font-size: 0.85rem;
+  }
+
+  textarea, select, input[type="text"] {
+    width: 100%;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .btn-toggle {
+    flex: 1;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 0.45rem 0.5rem;
+    font-size: 0.8rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-toggle.active {
+    background-color: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .checkbox-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    cursor: pointer;
+    background-color: var(--bg-input);
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border-color);
+    justify-content: flex-start;
+  }
+
+  .checkbox-label input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1.1rem;
+    text-align: center;
+    cursor: pointer;
+    background-color: var(--bg-input);
+    transition: all 0.2s;
+  }
+
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background-color: rgba(56, 189, 248, 0.05);
+  }
+
+  .dropzone p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .dropzone span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Preview & Output Area */
+  .output-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    background-color: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.375rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: background-color 0.2s;
+  }
+
+  .action-btn:hover {
+    background-color: var(--accent-hover);
+    color: #fff;
+  }
+
+  .action-btn.secondary {
+    background-color: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+  }
+
+  .action-btn.secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .action-btn.copied {
+    background-color: var(--success);
+    color: #fff;
+  }
+
+  .stats {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: monospace;
+    background-color: var(--bg-input);
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border-color);
+  }
+
+  .preview-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 400px;
+  }
+
+  .aa-container {
+    flex: 1;
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    overflow: auto;
+    transition: background-color 0.2s, color 0.2s;
+    min-height: 420px;
+    max-height: 70vh;
+  }
+
+  .aa-container.theme-dark {
+    background-color: #090d16;
+    color: #f8fafc;
+  }
+
+  .aa-container.theme-light {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  #aaOutput {
+    font-family: "MS PGothic", "Meiryo", "Noto Sans Mono", "DejaVu Sans", monospace;
+    line-height: 1.05;
+    letter-spacing: 0;
+    white-space: pre;
+    margin: 0;
+    user-select: all;
+    display: inline-block;
+  }
+
+  .source-preview-box {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background-color: var(--bg-input);
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+  }
+
+  .source-preview-box canvas {
+    max-height: 110px;
+    max-width: 240px;
+    border: 1px solid var(--border-color);
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .source-preview-info {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⠿ 点字アスキーアート (Braille AA) ジェネレーター <span class="badge">Unicode U+2800〜U+28FF</span></h1>
+  <div class="stats" id="charStats">文字数: 0 | 行数: 0 | サイズ: 0×0</div>
+</header>
+
+<div class="container">
+  <!-- 左側：コントロールパネル -->
+  <aside class="panel controls-panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-mode="text">テキスト変換</button>
+      <button class="tab-btn" data-mode="image">画像変換</button>
+    </div>
+
+    <!-- テキスト変換設定 -->
+    <div id="textControls">
+      <div class="section-title">テキスト設定</div>
+      <div class="control-group">
+        <label for="textInput">入力テキスト（複数行対応）</label>
+        <textarea id="textInput" placeholder="変換したい文字を入力...">点字AA
+ジェネレーター</textarea>
+      </div>
+
+      <div class="control-group">
+        <label for="fontSelect">Google Fonts 選択</label>
+        <select id="fontSelect">
+          <option value="'Noto Sans JP', sans-serif">Noto Sans JP (ゴシック)</option>
+          <option value="'Noto Serif JP', serif">Noto Serif JP (明朝)</option>
+          <option value="'Dela Gothic One', cursive">Dela Gothic One (極太)</option>
+          <option value="'DotGothic16', sans-serif">DotGothic16 (ドット絵風)</option>
+          <option value="'M PLUS Rounded 1c', sans-serif">M PLUS Rounded 1c (丸ゴシック)</option>
+          <option value="'Reggae One', cursive">Reggae One (筆文字風)</option>
+          <option value="'RocknRoll One', sans-serif">RocknRoll One (ポップ)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>文字サイズ <span class="val" id="fontSizeVal">64px</span></label>
+        <input type="range" id="fontSize" min="20" max="120" value="64">
+      </div>
+
+      <div class="control-group">
+        <label>水平位置揃え</label>
+        <div class="btn-group" id="textAlignGroup">
+          <button type="button" class="btn-toggle active" data-align="left">左揃え</button>
+          <button type="button" class="btn-toggle" data-align="center">中央揃え</button>
+          <button type="button" class="btn-toggle" data-align="right">右揃え</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 画像変換設定 -->
+    <div id="imageControls" class="hidden">
+      <div class="section-title">画像設定</div>
+      <div class="control-group">
+        <div class="dropzone" id="dropzone">
+          <p id="dropzoneText">ここに画像をドラッグ＆ドロップ<br>または <span>クリックしてファイル選択</span></p>
+          <input type="file" id="imageInput" accept="image/*" class="hidden">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>出力幅（文字数基準） <span class="val" id="imgWidthVal">60文字</span></label>
+        <input type="range" id="imgWidth" min="15" max="160" value="60">
+      </div>
+
+      <div class="control-group">
+        <label>明るさ <span class="val" id="brightnessVal">0</span></label>
+        <input type="range" id="brightness" min="-100" max="100" value="0">
+      </div>
+
+      <div class="control-group">
+        <label>コントラスト <span class="val" id="contrastVal">0</span></label>
+        <input type="range" id="contrast" min="-100" max="100" value="0">
+      </div>
+
+      <div class="control-group">
+        <label>階調表現・フィルター</label>
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="ditherFilter" checked>
+            ディザリング (写真・濃淡向け)
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="edgeFilter">
+            輪郭強調 (線画抽出)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 共通設定 -->
+    <div>
+      <div class="section-title">二値化・変形・共通設定</div>
+
+      <div class="control-group">
+        <label>輝度しきい値 <span class="val" id="thresholdVal">128</span></label>
+        <input type="range" id="threshold" min="1" max="254" value="128">
+      </div>
+
+      <div class="control-group">
+        <label>回転角度</label>
+        <div class="btn-group" id="rotateGroup">
+          <button type="button" class="btn-toggle active" data-deg="0">0°</button>
+          <button type="button" class="btn-toggle" data-deg="90">90°</button>
+          <button type="button" class="btn-toggle" data-deg="180">180°</button>
+          <button type="button" class="btn-toggle" data-deg="270">270°</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>反転・ネガポジ</label>
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="flipH"> 左右反転
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="flipV"> 上下反転
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="invert"> ネガポジ反転
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="blankChar">空白埋め文字（ズレ防止調整）</label>
+        <select id="blankChar">
+          <option value="2800">U+2800 (⠀ 点字空白 - 標準)</option>
+          <option value="2840">U+2840 (⡀ 左下1点 - SNS/ブラウザ幅ズレ防止)</option>
+          <option value="2801">U+2801 (⠁ 左上1点)</option>
+          <option value="3000">U+3000 (  全角スペース)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>余白トリミング</label>
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="trimAll" checked> 上下左右の余白削除
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="trimRight" checked> 行末（右端）の空白削除
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右側：出力・プレビューエリア -->
+  <main class="panel output-panel">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <label style="gap: 0.4rem;">
+          文字サイズ:
+          <input type="range" id="previewSize" min="4" max="28" value="12" style="width: 85px;">
+          <span class="val" id="previewSizeVal">12px</span>
+        </label>
+        <button type="button" class="action-btn secondary" id="fitBtn">↔ 全体フィット</button>
+        <button type="button" class="action-btn secondary" id="themeToggle">背景: 黒 / 白</button>
+      </div>
+      <div class="toolbar-right">
+        <button type="button" class="action-btn" id="copyBtn">📋 コピー</button>
+        <button type="button" class="action-btn secondary" id="downloadBtn">💾 .txt 保存</button>
+      </div>
+    </div>
+
+    <div class="preview-wrapper">
+      <div class="aa-container theme-dark" id="aaContainer">
+        <pre id="aaOutput"></pre>
+      </div>
+
+      <div class="source-preview-box">
+        <canvas id="previewCanvas"></canvas>
+        <div class="source-preview-info">
+          <strong>処理用ビットマッププレビュー (2値化・変換結果)</strong><br>
+          画像全体のどこがドット化されているかここで確認できます。<br>
+          一部しか出ない場合は「ディザリング」ONや「輝度しきい値」を調整してください。
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  // 状態管理
+  const state = {
+    mode: 'text', // 'text' | 'image'
+    text: '点字AA\nジェネレーター',
+    fontFamily: "'Noto Sans JP', sans-serif",
+    fontSize: 64,
+    textAlign: 'left',
+    image: null,
+    imgWidth: 60, // 文字数単位（実際の横pxは imgWidth * 2）
+    brightness: 0,
+    contrast: 0,
+    ditherFilter: true,
+    edgeFilter: false,
+    threshold: 128,
+    rotate: 0,
+    flipH: false,
+    flipV: false,
+    invert: false,
+    blankCode: 0x2800,
+    trimAll: true,
+    trimRight: true,
+    previewSize: 12,
+    darkTheme: true
+  };
+
+  // DOM要素
+  const el = {
+    tabBtns: document.querySelectorAll('.tab-btn'),
+    textControls: document.getElementById('textControls'),
+    imageControls: document.getElementById('imageControls'),
+    textInput: document.getElementById('textInput'),
+    fontSelect: document.getElementById('fontSelect'),
+    fontSize: document.getElementById('fontSize'),
+    fontSizeVal: document.getElementById('fontSizeVal'),
+    textAlignBtns: document.querySelectorAll('#textAlignGroup .btn-toggle'),
+    dropzone: document.getElementById('dropzone'),
+    dropzoneText: document.getElementById('dropzoneText'),
+    imageInput: document.getElementById('imageInput'),
+    imgWidth: document.getElementById('imgWidth'),
+    imgWidthVal: document.getElementById('imgWidthVal'),
+    brightness: document.getElementById('brightness'),
+    brightnessVal: document.getElementById('brightnessVal'),
+    contrast: document.getElementById('contrast'),
+    contrastVal: document.getElementById('contrastVal'),
+    ditherFilter: document.getElementById('ditherFilter'),
+    edgeFilter: document.getElementById('edgeFilter'),
+    threshold: document.getElementById('threshold'),
+    thresholdVal: document.getElementById('thresholdVal'),
+    rotateBtns: document.querySelectorAll('#rotateGroup .btn-toggle'),
+    flipH: document.getElementById('flipH'),
+    flipV: document.getElementById('flipV'),
+    invert: document.getElementById('invert'),
+    blankChar: document.getElementById('blankChar'),
+    trimAll: document.getElementById('trimAll'),
+    trimRight: document.getElementById('trimRight'),
+    previewSize: document.getElementById('previewSize'),
+    previewSizeVal: document.getElementById('previewSizeVal'),
+    fitBtn: document.getElementById('fitBtn'),
+    themeToggle: document.getElementById('themeToggle'),
+    copyBtn: document.getElementById('copyBtn'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    aaContainer: document.getElementById('aaContainer'),
+    aaOutput: document.getElementById('aaOutput'),
+    previewCanvas: document.getElementById('previewCanvas'),
+    charStats: document.getElementById('charStats')
+  };
+
+  // 点字ドットビットマッピングテーブル
+  const BRAILLE_MAP = [
+    [0, 0, 0x01],
+    [0, 1, 0x02],
+    [0, 2, 0x04],
+    [1, 0, 0x08],
+    [1, 1, 0x10],
+    [1, 2, 0x20],
+    [0, 3, 0x40],
+    [1, 3, 0x80]
+  ];
+
+  // デフォルトサンプル画像の生成
+  function createDefaultSampleImage() {
+    const c = document.createElement('canvas');
+    c.width = 240;
+    c.height = 240;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 240, 240);
+
+    const grad = ctx.createRadialGradient(120, 120, 20, 120, 120, 100);
+    grad.addColorStop(0, '#000000');
+    grad.addColorStop(0.7, '#666666');
+    grad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(120, 120, 100, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(30, 30, 180, 180);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BRAILLE', 120, 120);
+
+    const img = new Image();
+    img.onload = () => {
+      state.image = img;
+      if (state.mode === 'image') {
+        generate();
+        fitToContainer();
+      }
+    };
+    img.src = c.toDataURL();
+  }
+
+  // ソース描画用オフスクリーンCanvasの生成
+  function renderSourceCanvas() {
+    const srcCanvas = document.createElement('canvas');
+    const ctx = srcCanvas.getContext('2d');
+
+    if (state.mode === 'text') {
+      const lines = (state.text || ' ').split('\n');
+      const fontSize = state.fontSize;
+      const lineHeight = Math.ceil(fontSize * 1.25);
+      const fontSpec = `700 ${fontSize}px ${state.fontFamily}`;
+
+      ctx.font = fontSpec;
+      let maxWidth = 10;
+      lines.forEach(line => {
+        const w = ctx.measureText(line).width;
+        if (w > maxWidth) maxWidth = w;
+      });
+
+      const pad = Math.ceil(fontSize * 0.25);
+      srcCanvas.width = Math.ceil(maxWidth + pad * 2);
+      srcCanvas.height = Math.ceil(lines.length * lineHeight + pad * 2);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, srcCanvas.width, srcCanvas.height);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = fontSpec;
+      ctx.textBaseline = 'top';
+
+      lines.forEach((line, i) => {
+        let x = pad;
+        if (state.textAlign === 'center') {
+          ctx.textAlign = 'center';
+          x = srcCanvas.width / 2;
+        } else if (state.textAlign === 'right') {
+          ctx.textAlign = 'right';
+          x = srcCanvas.width - pad;
+        } else {
+          ctx.textAlign = 'left';
+        }
+        ctx.fillText(line, x, pad + i * lineHeight);
+      });
+
+    } else {
+      if (!state.image) return null;
+      const targetW = state.imgWidth * 2; // 1文字=横2px
+      // 画像本来の縦横比を維持（naturalWidth/naturalHeight を優先使用）
+      const natW = state.image.naturalWidth || state.image.width || 100;
+      const natH = state.image.naturalHeight || state.image.height || 100;
+      const aspect = natH / natW;
+      const targetH = Math.max(4, Math.round(targetW * aspect));
+
+      srcCanvas.width = targetW;
+      srcCanvas.height = targetH;
+
+      // 透過PNG・WebP対策で白背景を敷く
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(state.image, 0, 0, natW, natH, 0, 0, targetW, targetH);
+    }
+
+    return srcCanvas;
+  }
+
+  // 回転・反転の適用
+  function applyTransform(canvas) {
+    const deg = state.rotate;
+    const swap = (deg === 90 || deg === 270);
+    const w = swap ? canvas.height : canvas.width;
+    const h = swap ? canvas.width : canvas.height;
+
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate((deg * Math.PI) / 180);
+    ctx.scale(state.flipH ? -1 : 1, state.flipV ? -1 : 1);
+    ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+    ctx.restore();
+
+    return out;
+  }
+
+  // ピクセル加工（明るさ・コントラスト・輪郭強調）とグレースケール化
+  function computeLuminanceGrid(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    const gray = new Float32Array(w * h);
+    const brightness = state.mode === 'image' ? state.brightness : 0;
+    const contrast = state.mode === 'image' ? state.contrast : 0;
+    const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+
+    for (let i = 0; i < w * h; i++) {
+      const idx = i * 4;
+      let r = data[idx];
+      let g = data[idx + 1];
+      let b = data[idx + 2];
+
+      if (state.mode === 'image') {
+        r = factor * (r + brightness - 128) + 128;
+        g = factor * (g + brightness - 128) + 128;
+        b = factor * (b + brightness - 128) + 128;
+      }
+
+      let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      lum = Math.max(0, Math.min(255, lum));
+      gray[i] = lum;
+    }
+
+    // 輪郭強調フィルター (Sobelオペレータ)
+    if (state.mode === 'image' && state.edgeFilter) {
+      const edge = new Float32Array(w * h);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const tl = gray[(y - 1) * w + (x - 1)];
+          const tc = gray[(y - 1) * w + x];
+          const tr = gray[(y - 1) * w + (x + 1)];
+          const ml = gray[y * w + (x - 1)];
+          const mr = gray[y * w + (x + 1)];
+          const bl = gray[(y + 1) * w + (x - 1)];
+          const bc = gray[(y + 1) * w + x];
+          const br = gray[(y + 1) * w + (x + 1)];
+
+          const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+          const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+          const mag = Math.sqrt(gx * gx + gy * gy);
+          edge[y * w + x] = Math.max(0, 255 - mag);
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        edge[x] = 255;
+        edge[(h - 1) * w + x] = 255;
+      }
+      for (let y = 0; y < h; y++) {
+        edge[y * w] = 255;
+        edge[y * w + (w - 1)] = 255;
+      }
+      return { gray: edge, width: w, height: h };
+    }
+
+    return { gray, width: w, height: h };
+  }
+
+  // Floyd-Steinberg ディザリングによる二値化
+  function binarizeWithDithering(gray, width, height, threshold, invert) {
+    const buf = new Float32Array(gray);
+    const binary = new Uint8Array(width * height);
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = y * width + x;
+        const oldPixel = buf[idx];
+        // threshold を基準に白(255)か黒(0)へ量子化
+        const newPixel = oldPixel < threshold ? 0 : 255;
+        const err = oldPixel - newPixel;
+
+        let isDot = newPixel === 0;
+        if (invert) isDot = !isDot;
+        binary[idx] = isDot ? 1 : 0;
+
+        if (x + 1 < width) buf[idx + 1] += (err * 7) / 16;
+        if (y + 1 < height) {
+          if (x > 0) buf[idx + width - 1] += (err * 3) / 16;
+          buf[idx + width] += (err * 5) / 16;
+          if (x + 1 < width) buf[idx + width + 1] += (err * 1) / 16;
+        }
+      }
+    }
+    return binary;
+  }
+
+  // プレビューの文字サイズをコンテナ幅・高さに合わせて自動フィット
+  function fitToContainer() {
+    const containerW = el.aaContainer.clientWidth - 36;
+    const containerH = el.aaContainer.clientHeight - 36;
+    const text = el.aaOutput.textContent;
+    if (!text || containerW <= 0) return;
+
+    const lines = text.split('\n');
+    const maxCols = lines.reduce((max, l) => Math.max(max, Array.from(l).length), 1);
+    const lineCount = Math.max(1, lines.length);
+
+    // 点字1文字の幅はおおよそ fontSize * 0.62〜0.75、高さは fontSize * 1.05
+    const fitByW = Math.floor(containerW / (maxCols * 0.72));
+    const fitByH = Math.floor(containerH / (lineCount * 1.08));
+    const optimal = Math.max(4, Math.min(24, Math.min(fitByW, fitByH)));
+
+    state.previewSize = optimal;
+    el.previewSize.value = optimal;
+    el.previewSizeVal.textContent = `${optimal}px`;
+    el.aaOutput.style.fontSize = `${optimal}px`;
+  }
+
+  // メイン生成処理
+  function generate() {
+    const rawCanvas = renderSourceCanvas();
+    if (!rawCanvas) return;
+
+    const transformedCanvas = applyTransform(rawCanvas);
+    const { gray, width, height } = computeLuminanceGrid(transformedCanvas);
+
+    // 2値化ビット配列 (1 = 点あり, 0 = 点なし)
+    let binary;
+    if (state.mode === 'image' && state.ditherFilter && !state.edgeFilter) {
+      binary = binarizeWithDithering(gray, width, height, state.threshold, state.invert);
+    } else {
+      binary = new Uint8Array(width * height);
+      for (let i = 0; i < width * height; i++) {
+        let isDot = gray[i] < state.threshold;
+        if (state.invert) isDot = !isDot;
+        binary[i] = isDot ? 1 : 0;
+      }
+    }
+
+    // プレビューCanvasへの2値化イメージ描画
+    el.previewCanvas.width = width;
+    el.previewCanvas.height = height;
+    const pCtx = el.previewCanvas.getContext('2d');
+    const pImg = pCtx.createImageData(width, height);
+    for (let i = 0; i < width * height; i++) {
+      const c = binary[i] ? 0 : 255;
+      pImg.data[i * 4] = c;
+      pImg.data[i * 4 + 1] = c;
+      pImg.data[i * 4 + 2] = c;
+      pImg.data[i * 4 + 3] = 255;
+    }
+    pCtx.putImageData(pImg, 0, 0);
+
+    // 縦4px × 横2px ブロックごとに点字コードへ変換
+    const cols = Math.ceil(width / 2);
+    const rows = Math.ceil(height / 4);
+    const grid = [];
+
+    for (let r = 0; r < rows; r++) {
+      const rowMasks = new Uint8Array(cols);
+      for (let c = 0; c < cols; c++) {
+        let mask = 0;
+        const baseX = c * 2;
+        const baseY = r * 4;
+        for (let i = 0; i < BRAILLE_MAP.length; i++) {
+          const [dx, dy, bit] = BRAILLE_MAP[i];
+          const px = baseX + dx;
+          const py = baseY + dy;
+          if (px < width && py < height) {
+            if (binary[py * width + px]) {
+              mask |= bit;
+            }
+          }
+        }
+        rowMasks[c] = mask;
+      }
+      grid.push(rowMasks);
+    }
+
+    // 余白トリミング処理
+    let topRow = 0;
+    let bottomRow = grid.length - 1;
+    let leftCol = 0;
+    let rightCol = cols - 1;
+
+    if (state.trimAll && grid.length > 0) {
+      while (topRow <= bottomRow && grid[topRow].every(m => m === 0)) {
+        topRow++;
+      }
+      while (bottomRow >= topRow && grid[bottomRow].every(m => m === 0)) {
+        bottomRow--;
+      }
+      while (leftCol <= rightCol) {
+        let empty = true;
+        for (let r = topRow; r <= bottomRow; r++) {
+          if (grid[r][leftCol] !== 0) {
+            empty = false;
+            break;
+          }
+        }
+        if (empty) leftCol++;
+        else break;
+      }
+      while (rightCol >= leftCol) {
+        let empty = true;
+        for (let r = topRow; r <= bottomRow; r++) {
+          if (grid[r][rightCol] !== 0) {
+            empty = false;
+            break;
+          }
+        }
+        if (empty) rightCol--;
+        else break;
+      }
+    }
+
+    const blankChar = String.fromCodePoint(state.blankCode);
+    const outputLines = [];
+
+    for (let r = topRow; r <= bottomRow; r++) {
+      let line = '';
+      for (let c = leftCol; c <= rightCol; c++) {
+        const mask = grid[r][c];
+        if (mask === 0) {
+          line += blankChar;
+        } else {
+          line += String.fromCodePoint(0x2800 + mask);
+        }
+      }
+      if (state.trimRight) {
+        const escapedBlank = blankChar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        line = line.replace(new RegExp(`${escapedBlank}+$`), '');
+      }
+      outputLines.push(line);
+    }
+
+    const resultText = outputLines.join('\n');
+    el.aaOutput.textContent = resultText;
+
+    // 統計情報の更新
+    const totalChars = resultText.replace(/\n/g, '').length;
+    const lineCount = outputLines.length;
+    const maxLineCols = outputLines.reduce((max, l) => Math.max(max, Array.from(l).length), 0);
+    el.charStats.textContent = `文字数: ${totalChars} | 行数: ${lineCount} | 最大幅: ${maxLineCols}文字`;
+  }
+
+  // 画像ファイルの読み込み処理
+  function handleImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    el.dropzoneText.innerHTML = `読込中: <span>${file.name}</span>`;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        state.image = img;
+        el.dropzoneText.innerHTML = `選択中: <span>${file.name}</span> (${img.naturalWidth}×${img.naturalHeight}px)<br>クリックまたはD&Dで変更`;
+        generate();
+        fitToContainer();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // イベントリスナー登録
+  el.tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      el.tabBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+
+      if (state.mode === 'text') {
+        el.textControls.classList.remove('hidden');
+        el.imageControls.classList.add('hidden');
+        state.trimAll = true;
+        el.trimAll.checked = true;
+      } else {
+        el.textControls.classList.add('hidden');
+        el.imageControls.classList.remove('hidden');
+        // 画像モードでは輪郭や背景が誤って削られないよう上下左右余白削除をデフォルトOFFにする
+        state.trimAll = false;
+        el.trimAll.checked = false;
+        if (!state.image) {
+          createDefaultSampleImage();
+          return;
+        }
+      }
+      generate();
+      fitToContainer();
+    });
+  });
+
+  el.textInput.addEventListener('input', (e) => {
+    state.text = e.target.value;
+    generate();
+  });
+
+  el.fontSelect.addEventListener('change', async (e) => {
+    state.fontFamily = e.target.value;
+    try {
+      await document.fonts.load(`700 ${state.fontSize}px ${state.fontFamily}`);
+    } catch (_) {}
+    generate();
+  });
+
+  el.fontSize.addEventListener('input', (e) => {
+    state.fontSize = Number(e.target.value);
+    el.fontSizeVal.textContent = `${state.fontSize}px`;
+    generate();
+  });
+
+  el.textAlignBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      el.textAlignBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.textAlign = btn.dataset.align;
+      generate();
+    });
+  });
+
+  // D&D とファイル選択
+  el.dropzone.addEventListener('click', () => el.imageInput.click());
+  el.imageInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) handleImageFile(e.target.files[0]);
+  });
+  el.dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    el.dropzone.classList.add('dragover');
+  });
+  el.dropzone.addEventListener('dragleave', () => {
+    el.dropzone.classList.remove('dragover');
+  });
+  el.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    el.dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+  });
+
+  el.imgWidth.addEventListener('input', (e) => {
+    state.imgWidth = Number(e.target.value);
+    el.imgWidthVal.textContent = `${state.imgWidth}文字`;
+    generate();
+    fitToContainer();
+  });
+
+  el.brightness.addEventListener('input', (e) => {
+    state.brightness = Number(e.target.value);
+    el.brightnessVal.textContent = state.brightness;
+    generate();
+  });
+
+  el.contrast.addEventListener('input', (e) => {
+    state.contrast = Number(e.target.value);
+    el.contrastVal.textContent = state.contrast;
+    generate();
+  });
+
+  el.ditherFilter.addEventListener('change', (e) => {
+    state.ditherFilter = e.target.checked;
+    if (state.ditherFilter) {
+      state.edgeFilter = false;
+      el.edgeFilter.checked = false;
+    }
+    generate();
+  });
+
+  el.edgeFilter.addEventListener('change', (e) => {
+    state.edgeFilter = e.target.checked;
+    if (state.edgeFilter) {
+      state.ditherFilter = false;
+      el.ditherFilter.checked = false;
+    }
+    generate();
+  });
+
+  el.threshold.addEventListener('input', (e) => {
+    state.threshold = Number(e.target.value);
+    el.thresholdVal.textContent = state.threshold;
+    generate();
+  });
+
+  el.rotateBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      el.rotateBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.rotate = Number(btn.dataset.deg);
+      generate();
+      fitToContainer();
+    });
+  });
+
+  el.flipH.addEventListener('change', (e) => {
+    state.flipH = e.target.checked;
+    generate();
+  });
+
+  el.flipV.addEventListener('change', (e) => {
+    state.flipV = e.target.checked;
+    generate();
+  });
+
+  el.invert.addEventListener('change', (e) => {
+    state.invert = e.target.checked;
+    generate();
+  });
+
+  el.blankChar.addEventListener('change', (e) => {
+    state.blankCode = parseInt(e.target.value, 16);
+    generate();
+  });
+
+  el.trimAll.addEventListener('change', (e) => {
+    state.trimAll = e.target.checked;
+    generate();
+  });
+
+  el.trimRight.addEventListener('change', (e) => {
+    state.trimRight = e.target.checked;
+    generate();
+  });
+
+  // プレビュー表示設定
+  el.previewSize.addEventListener('input', (e) => {
+    state.previewSize = Number(e.target.value);
+    el.previewSizeVal.textContent = `${state.previewSize}px`;
+    el.aaOutput.style.fontSize = `${state.previewSize}px`;
+  });
+
+  el.fitBtn.addEventListener('click', fitToContainer);
+
+  el.themeToggle.addEventListener('click', () => {
+    state.darkTheme = !state.darkTheme;
+    if (state.darkTheme) {
+      el.aaContainer.classList.remove('theme-light');
+      el.aaContainer.classList.add('theme-dark');
+    } else {
+      el.aaContainer.classList.remove('theme-dark');
+      el.aaContainer.classList.add('theme-light');
+    }
+  });
+
+  // クリップボードコピー
+  el.copyBtn.addEventListener('click', async () => {
+    const text = el.aaOutput.textContent;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      const originalText = el.copyBtn.textContent;
+      el.copyBtn.textContent = '✅ コピー完了！';
+      el.copyBtn.classList.add('copied');
+      setTimeout(() => {
+        el.copyBtn.textContent = originalText;
+        el.copyBtn.classList.remove('copied');
+      }, 2000);
+    } catch (err) {
+      alert('クリップボードへのコピーに失敗しました。');
+    }
+  });
+
+  // .txt ダウンロード
+  el.downloadBtn.addEventListener('click', () => {
+    const text = el.aaOutput.textContent;
+    if (!text) return;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `braille_aa_${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // 初期フォント読み込み後に初回生成
+  el.aaOutput.style.fontSize = `${state.previewSize}px`;
+  document.fonts.ready.then(() => {
+    generate();
+  });
+})();
+</script>
+</body>
+</html>
